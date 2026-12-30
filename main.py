@@ -1,9 +1,6 @@
-
+```python
 import os
 import logging
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
 from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import (
     Application,
@@ -16,7 +13,6 @@ from telegram.ext import (
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-PORT = int(os.getenv("PORT", "8080"))
 
 keyboard = [
     ["✝️ Create Christian Post"],
@@ -27,18 +23,8 @@ keyboard = [
 
 reply_markup = ReplyKeyboardMarkup(
     keyboard,
-    resize_keyboard=True,
+    resize_keyboard=True
 )
-
-
-class HealthHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"Christian AI Content Bot is running!")
-
-    def log_message(self, format, *args):
-        return
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -53,7 +39,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def handle_message(
     update: Update,
-    context: ContextTypes.DEFAULT_TYPE,
+    context: ContextTypes.DEFAULT_TYPE
 ):
     text = update.message.text
 
@@ -96,21 +82,11 @@ def main():
             "TELEGRAM_BOT_TOKEN environment variable is missing"
         )
 
-    server = HTTPServer(("0.0.0.0", PORT), HealthHandler)
-
-    threading.Thread(
-        target=server.serve_forever,
-        daemon=True,
-    ).start()
-
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
     app.add_handler(
-        MessageHandler(
-            filters.TEXT & ~filters.COMMAND,
-            handle_message,
-        )
+        MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message)
     )
 
     app.run_polling()
@@ -118,3 +94,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
