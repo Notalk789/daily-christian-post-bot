@@ -1,6 +1,9 @@
 ```python
 import os
 import logging
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import (
     Application,
@@ -13,6 +16,26 @@ from telegram.ext import (
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+PORT = int(os.environ.get("PORT", 8080))
+
+
+# HTTP server for Google Cloud Run
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-type", "text/plain")
+        self.end_headers()
+        self.wfile.write(b"Christian AI Content Bot is running!")
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_http_server():
+    server = HTTPServer(("0.0.0.0", PORT), HealthHandler)
+    logging.info("HTTP server listening on port %s", PORT)
+    server.serve_forever()
+
 
 keyboard = [
     ["✝️ Create Christian Post"],
@@ -82,6 +105,14 @@ def main():
             "TELEGRAM_BOT_TOKEN environment variable is missing"
         )
 
+    # Start HTTP server for Cloud Run
+    http_thread = threading.Thread(
+        target=start_http_server,
+        daemon=True
+    )
+    http_thread.start()
+
+    # Start Telegram bot
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
@@ -89,6 +120,7 @@ def main():
         MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message)
     )
 
+    logging.info("Starting Telegram bot...")
     app.run_polling()
 
 
